@@ -105,9 +105,16 @@ ifeq ($(runtime),vc8)
 endif
 
 # Since VS2012, VC++ provides /volatile option to control semantics of volatile variables.
-# We want to use strict ISO semantics in the library and tests
+# We want to use strict ISO semantics in the library and tests, except on ARM64:
+# parts of the library rely on volatile accesses being ordered, which x86 hardware
+# guarantees but ARM64 does not. /volatile:ms makes MSVC emit acquire/release
+# instructions for them; without it the scheduler crashes and hangs under load.
 ifeq (ok,$(call detect_js,/minversion cl 17))
+    ifeq ($(arch),arm64)
+        CPLUS_FLAGS += /volatile:ms
+    else
         CPLUS_FLAGS += /volatile:iso
+    endif
 endif
 
 # Since VS2013, VC++ uses the same .pdb file for different sources so we need
